@@ -188,10 +188,10 @@ in
 
   home.file = {
     ".config/ghostty/config".source = ./config/ghostty/config;
-    ".config/helix/config.toml".source = ./config/helix/config.toml
-    ".config/helix/languages.toml".source = ./config/helix/languages.toml
-    ".config/starship.toml".source = ./config/starship.toml
-    ".config/zellij/config.kdl".source = ./config/zellij/config.kdl
+    ".config/helix/config.toml".source = ./config/helix/config.toml;
+    ".config/helix/languages.toml".source = ./config/helix/languages.toml;
+    ".config/starship.toml".source = ./config/starship.toml;
+    ".config/zellij/config.kdl".source = ./config/zellij/config.kdl;
   };
 
   xdg.configFile."nix/nix.conf".text = ''
