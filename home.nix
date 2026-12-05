@@ -134,7 +134,7 @@ in
   programs.bash = {
     enable = true;
     initExtra = posixGpgTty;
-  }
+  };
 
   programs.nushell = {
     enable = true;
@@ -184,7 +184,7 @@ in
       "diff-output".line-numbers = true;
       "diff-output".side-by-side = true;
     };
-  }
+  };
 
   home.file = {
     ".config/ghostty/config".source = ./config/ghostty/config;
@@ -192,7 +192,7 @@ in
     ".config/helix/languages.toml".source = ./config/helix/languages.toml
     ".config/starship.toml".source = ./config/starship.toml
     ".config/zellij/config.kdl".source = ./config/zellij/config.kdl
-  }
+  };
 
   xdg.configFile."nix/nix.conf".text = ''
     experimental-features = nix-command flakes
