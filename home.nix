@@ -80,7 +80,7 @@ in
 
   home.shellAliases = {
     tmux = "zellij";
-  }
+  };
 
   home.sessionVariablesExtra = ''
     if [ -z "''${SSH_AUTH_SOCK:-}" ] && [ -S
