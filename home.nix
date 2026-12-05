@@ -157,8 +157,8 @@ in
   programs.git = {
     enable = true;
     package = null;
-    userName = "sealgair";
-    userEmail = "dev@sealgair.dev";
+    user.name = "sealgair";
+    user.email = "dev@sealgair.dev";
     core.editor = editor;
 
     delta = {
