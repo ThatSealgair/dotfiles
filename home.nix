@@ -140,7 +140,7 @@ in
     enable = true;
     loadSessionVariables = true;
 
-    configFile.source = ./config/nushell/config.nu
+    configFile.source = ./config/nushell/config.nu;
     envFile.source = ./config/nushell/env.nu;
 
     settings.buffer_editor = editor;
