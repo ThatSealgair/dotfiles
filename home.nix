@@ -156,7 +156,7 @@ in
 
   programs.starship.enable = true;
   programs.direnv = {
-    enable = true
+    enable = true;
     nix-direnv.enable = true;
   };
 
