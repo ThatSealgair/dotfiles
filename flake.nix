@@ -1,5 +1,5 @@
 {
-  description "Sealgair's Home Manager configuration";
+  description = "Sealgair's Home Manager configuration";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";

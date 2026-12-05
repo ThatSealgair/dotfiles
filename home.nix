@@ -1,7 +1,7 @@
 { config, pkgs, lib, ... }:
 
 let
-  home = config.home.homeDirectory
+  home = config.home.homeDirectory;
   defaultEditor = pkgs.writeShellScriptBin "default-editor" ''
     for editor in hx nvim vi; do
       if command -v "$editor" >/dev/null 2>&1; then
