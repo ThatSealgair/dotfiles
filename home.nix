@@ -1,59 +1,165 @@
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
+let
+  home = config.home.homeDirectory
+  defaultEditor = pkgs.writeShellScriptBin "default-editor" ''
+    for editor in hx nvim vi; do
+      if command -v "$editor" >/dev/null 2>&1; then
+        exec "$editor" "$@"
+      fi
+    done
+    echo "default-editor: none of hx, nvim, or vi is installed" >&2
+    exit 127;
+  '';
+  editor = "${config.home.profileDirectory}/bin/default-editor";
+
+  coreVariables = {
+      EDITOR = editor;
+      VISUAL = editor;
+      SUDO_EDITOR = editor;
+
+      RUST_TOOL_BIN_DIR = "${home}/.local/bin";
+      UV_TOOL_BIN_DIR = "${home}/.local/bin";
+      UV_TOOL_DIR = "${home}/.local/share/uv/tools";
+      UV_PYTHON_INSTALL_DIR = "${home}/.local/share/uv/python";
+  };
+
+  corePath = [
+    "${home}/.local/bin"
+    "${home}/.cargo/bin"
+  ];
+
+  # As GPG_TTY differs per terminal, it cannot be a once-per-session file.
+  posixGpgTty = ''
+    if [ -t 0 ]; then
+     export GPG_TTY="${tty}"
+    fi
+  '';
+in
 {
-  # Home Manager needs a bit of information about you and the paths it should
-  # manage.
   home.username = "sealgair";
   home.homeDirectory = "/home/sealgair";
 
-  # This value determines the Home Manager release that your configuration is
-  # compatible with. This helps avoid breakage when a new Home Manager release
-  # introduces backwards incompatible changes.
-  #
-  # You should not change this value, even if you update Home Manager. If you do
-  # want to update the value, then make sure to first check the Home Manager
-  # release notes.
-  home.stateVersion = "25.05"; # Please read the comment before changing.
+  home.stateVersion = "26.11";
 
-  # The home.packages option allows you to install Nix packages into your
-  # environment.
+  targets.genericLinux.enable = true;
+
+  # User-level CLI tools only. System, root, and GUI programs live in system package manager.
   home.packages = [
-    # # Adds the 'hello' command to your environment. It prints a friendly
-    # # "Hello, world!" when run.
-    # pkgs.hello
-
-    # # It is sometimes useful to fine-tune packages, for example, by applying
-    # # overrides. You can do that directly here, just don't forget the
-    # # parentheses. Maybe you want to install Nerd Fonts with a limited number of
-    # # fonts?
-    # (pkgs.nerdfonts.override { fonts = [ "FantasqueSansMono" ]; })
-
-    # # You can also create simple shell scripts directly inside your
-    # # configuration. For example, this adds a command 'my-hello' to your
-    # # environment:
-    # (pkgs.writeShellScriptBin "my-hello" ''
-    #   echo "Hello, ${config.home.username}!"
-    # '')
+    defaultEditor
+    pkgs.atac
     pkgs.bat
-    pkgs.cargo
-    pkgs.delta
+    pkgs.bottom
+    pkgs.broot
+    pkgs.chainsaw
+    pkgs.deltai
+    pkgs.dig
+    pkgs.fd
     pkgs.gnupg
     pkgs.helix
+    pkgs.hyperfine
     pkgs.just
+    pkgs.ouch
     pkgs.nerd-fonts.recursive-mono
     pkgs.nushell
+    pkgs.ripgrep
     pkgs.starship
+    pkgs.tealdeer
     pkgs.tokei
+    pkgs.trippy
+    pkgs.trivy
+    pkgs.typos-lsp
     pkgs.uv
     pkgs.zellij
   ];
 
+  # Shared Environment
 
+  home.sessionVariables = coreVariables;
+  home.sessionPath = corePath;
+
+  home.shellAliases = {
+    tmux = "zellij";
+  }
+
+  home.sessionVariablesExtra = ''
+    if [ -z "''${SSH_AUTH_SOCK:-}" ] && [ -S
+    "''${XDG_RUNTIME_DIR:-}/ssh-agent.socket" ]; then
+      export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+    fi
+
+    for _key in in_ed25519 id_ecdsa id_rsa; do
+      if [ -r "$HOME/.ssh/$_key "]; then
+        export SSH_KEY="$HOME/.ssh/$_key"
+
+        if [ -r "$HOME/.ssh/$_key.pub" ]; then
+          export SSH_PUBLIC_KEY="$HOME/.ssh/$_key.pub"
+        fi
+        break
+      fi
+    done
+    unset _key
+
+    if [-d "HOME/.gnupg" ] && command -v gpg >/dev/null 2>&1; then
+      export GNUPGHOME="''${GNUGPHOME: -$HOME/.gnupg}"
+      _fpr="$(gpg --batch --no-auto-check-trustdb --list-secret-keys --with-colons 2>/dev/null \
+      | ${pkgs.gawk}/bin/awk -F: `$1 == "sec" { want = 1 } want && $1 == "fpr" { print $10; exit }`)"
+      if [ -n "$_fpr" ]; then
+        export GPG_KEY_ID="$_fpr"
+      fi
+      unset _fpr
+    fi
+  '';
+
+  # Core variables for GUI apps and systemd (to be replaced) user services.
+  systemd.user.sessionVariables = coreVariables // {
+    PATH = "${lib.concatStringSep ":"
+    corePath}:${config.home.profileDirectory/bin:$PATH";"
+  };
+
+  # Shell Configs
+  programs.zsh = {
+    enable = true;
+    package = null;
+    enableCompletion = true;
+    initContent = posixGpgTty + ''
+      # ctrl-x ctrl-e edit the curent command line in editor
+      $EDITOR
+      autoload -Uz edit-command-line
+      zle -N edit-command-line
+      bindkey '^x^e' edit-command-line
+    '';
+  };
+
+  programs.bash = {
+    enable = true;
+    initExtra = posixGpgTty;
+  }
+
+  programs.nushell = {
+    enable = true;
+    loadSessionVariables = true;
+
+    configFile.source = ./config/nushell/config.nu
+    envFile.source = ./config/nushell/env.nu;
+
+    settings.buffer_editor = editor;
+
+    extraConfig = ''
+      if (is-terminal --stdin) {
+        $env.GPG_TTY = (^tty | str trim)
+      }
+    '';
+  }
+
+  # Core Program Defaults
 
   programs.git = {
     enable = true;
+    package = null;
     userName = "sealgair";
     userEmail = "dev@sealgair.dev";
+    core.editor = editor;
 
     delta = {
       enable = true;
@@ -79,92 +185,18 @@
     };
   };
 
-  programs.gpg = {
-    enable = true;
-  };
-
-  programs.ssh = {
-    enable = true;
-  };
-
-  programs.bash = {
-    enable = true;
-    initExtra = ''
-      eval "$(starship init bash)"
-
-      # Only launch Zellij if not in Zellij, SSH, nix-shell, or Nushell, and in an interactive terminal
-      if [ -z "$ZELLIJ" ] && [ -z "$SSH_CLIENT" ] && [ -z "$IN_NIX_SHELL" ] && [ -z "$NU_VERSION" ] && [ -t 0 ]; then
-        if [[ $- == *i* ]]; then
-          if command -v zellij >/dev/null 2>&1; then
-            if ! zellij list-sessions 2>/dev/null | grep -q .; then
-              zellij
-            else
-              zellij attach -c
-            fi
-          fi
-        fi
-      fi
-    '';
-  };
-
-  programs.nushell = {
-    enable = true;
-  };
-
-  # Home Manager is pretty good at managing dotfiles. The primary way to manage
-  # plain files is through 'home.file'.
   home.file = {
-    # # Building this configuration will create a copy of 'dotfiles/screenrc' in
-    # # the Nix store. Activating the configuration will then make '~/.screenrc' a
-    # # symlink to the Nix store copy.
-    # ".screenrc".source = dotfiles/screenrc;
-
-    # # You can also set the file content immediately.
-    # ".gradle/gradle.properties".text = ''
-    #   org.gradle.console=verbose
-    #   org.gradle.daemon.idletimeout=3600000
-    # '';
-    ".ssh/config".text = ''
-      Host github.com
-        HostName github.com
-        User git
-        IdentityFile ~/.ssh/id_ed25519
-        IdentitiesOnly yes
-      '';
-
     ".config/ghostty/config".source = ./config/ghostty/config;
+    ".config/helix/config.toml".source = ./config/helix/config.toml
+    ".config/helix/languages.toml".source = ./config/helix/languages.toml
+    ".config/starship.toml".source = ./config/starship.toml
+    ".config/zellij/config.kdl".source = ./config/zellij/config.kdl
+  }
 
-    ".config/helix/config.toml".source = ./config/helix/config.toml;
-    ".config/helix/languages.toml".source = ./config/helix/languages.toml;
-
-    ".config/nushell/config.nu".source = ./config/nushell/config.nu;
-    ".config/nushell/env.nu".source = ./config/nushell/env.nu;
-
-    ".config/starship.toml".source = ./config/starship.toml;
-
-    ".config/zellij/config.kdl".source = ./config/zellij/config.kdl;
-  };
-
-  # Home Manager can also manage your environment variables through
-  # 'home.sessionVariables'. These will be explicitly sourced when using a
-  # shell provided by Home Manager. If you don't want to manage your shell
-  # through Home Manager then you have to manually source 'hm-session-vars.sh'
-  # located at either
-  #
-  #  ~/.nix-profile/etc/profile.d/hm-session-vars.sh
-  #
-  # or
-  #
-  #  ~/.local/state/nix/profiles/profile/etc/profile.d/hm-session-vars.sh
-  #
-  # or
-  #
-  #  /etc/profiles/per-user/sealgair/etc/profile.d/hm-session-vars.sh
-  #
-  home.sessionVariables = {
-    # EDITOR = "emacs";
-  };
-
-  # Let Home Manager install and manage itself.
+  xdg.configFile."nix/nix.conf".text = ''
+    experimental-features = nix-command flakes
+  ``;
+    
+ # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 }
