@@ -2,6 +2,7 @@
 
 let
   home = config.home.homeDirectory;
+  
   defaultEditor = pkgs.writeShellScriptBin "default-editor" ''
     for editor in hx nvim vi; do
       if command -v "$editor" >/dev/null 2>&1; then
@@ -11,6 +12,7 @@ let
     echo "default-editor: none of hx, nvim, or vi is installed" >&2
     exit 127;
   '';
+
   editor = "${config.home.profileDirectory}/bin/default-editor";
 
   coreVariables = {
@@ -32,7 +34,7 @@ let
   # As GPG_TTY differs per terminal, it cannot be a once-per-session file.
   posixGpgTty = ''
     if [ -t 0 ]; then
-     export GPG_TTY="${tty}"
+     export GPG_TTY="$(tty)"
     fi
   '';
 in
@@ -52,7 +54,6 @@ in
     pkgs.bottom
     pkgs.broot
     pkgs.chainsaw
-    pkgs.deltai
     pkgs.dig
     pkgs.fd
     pkgs.gnupg
@@ -83,13 +84,12 @@ in
   };
 
   home.sessionVariablesExtra = ''
-    if [ -z "''${SSH_AUTH_SOCK:-}" ] && [ -S
-    "''${XDG_RUNTIME_DIR:-}/ssh-agent.socket" ]; then
+    if [ -z "''${SSH_AUTH_SOCK:-}" ] && [ -S "''${XDG_RUNTIME_DIR:-}/ssh-agent.socket" ]; then
       export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
     fi
 
-    for _key in in_ed25519 id_ecdsa id_rsa; do
-      if [ -r "$HOME/.ssh/$_key "]; then
+    for _key in id_ed25519 id_ecdsa id_rsa; do
+      if [ -r "$HOME/.ssh/$_key" ]; then
         export SSH_KEY="$HOME/.ssh/$_key"
 
         if [ -r "$HOME/.ssh/$_key.pub" ]; then
@@ -100,10 +100,10 @@ in
     done
     unset _key
 
-    if [-d "HOME/.gnupg" ] && command -v gpg >/dev/null 2>&1; then
-      export GNUPGHOME="''${GNUGPHOME: -$HOME/.gnupg}"
+    if [ -d "$HOME/.gnupg" ] && command -v gpg >/dev/null 2>&1; then
+      export GNUPGHOME="''${GNUPGHOME:-$HOME/.gnupg}"
       _fpr="$(gpg --batch --no-auto-check-trustdb --list-secret-keys --with-colons 2>/dev/null \
-      | ${pkgs.gawk}/bin/awk -F: `$1 == "sec" { want = 1 } want && $1 == "fpr" { print $10; exit }`)"
+      | ${pkgs.gawk}/bin/awk -F: '$1 == "sec" { want = 1 } want && $1 == "fpr" { print $10; exit }')"
       if [ -n "$_fpr" ]; then
         export GPG_KEY_ID="$_fpr"
       fi
@@ -113,7 +113,7 @@ in
 
   # Core variables for GUI apps and systemd (to be replaced) user services.
   systemd.user.sessionVariables = coreVariables // {
-    PATH = "${lib.concatStringSep ":"
+    PATH = "${lib.concatStringsSep ":"
     corePath}:${config.home.profileDirectory}/bin:$PATH";
   };
 
@@ -123,8 +123,7 @@ in
     package = null;
     enableCompletion = true;
     initContent = posixGpgTty + ''
-      # ctrl-x ctrl-e edit the curent command line in editor
-      $EDITOR
+      # ctrl-x ctrl-e edit the current command line in editor
       autoload -Uz edit-command-line
       zle -N edit-command-line
       bindkey '^x^e' edit-command-line
@@ -163,7 +162,7 @@ in
   programs.git = {
     enable = true;
     package = null;
-    seetings = {
+    settings = {
       user.name = "sealgair";
       user.email = "dev@sealgair.dev";
       core.editor = editor;
@@ -196,7 +195,7 @@ in
 
   xdg.configFile."nix/nix.conf".text = ''
     experimental-features = nix-command flakes
-  ``;
+  '';
     
  # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
