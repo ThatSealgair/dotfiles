@@ -157,33 +157,28 @@ in
   programs.git = {
     enable = true;
     package = null;
-    user.name = "sealgair";
-    user.email = "dev@sealgair.dev";
-    core.editor = editor;
-
-    delta = {
-      enable = true;
-      options = {
-        features = "diff-output";
-        navigate = true;
-        dark = true;
-        hyperlinks = true;
-        "true-color" = "always";
-        "diff-output".line-numbers = true;
-        "diff-output".side-by-side = true;
-      };
-
-    };
-
-    signing = {
-      signByDefault = true;
-    };
-    
-    extraConfig = {
+    seetings = {
+      user.name = "sealgair";
+      user.email = "dev@sealgair.dev";
+      core.editor = editor;
       merge.conflictstyle = "diff3";
       diff.colorMove = "default";
     };
   };
+
+  programs.delta = {
+    enable = true;
+    enableGitIntegration = true;
+    options = {
+      features = "diff-output";
+      navigate = true;
+      dark = true;
+      hyperlinks = true;
+      "true-color" = "always";
+      "diff-output".line-numbers = true;
+      "diff-output".side-by-side = true;
+    };
+  }
 
   home.file = {
     ".config/ghostty/config".source = ./config/ghostty/config;
