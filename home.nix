@@ -150,9 +150,15 @@ in
         $env.GPG_TTY = (^tty | str trim)
       }
     '';
-  }
+  };
 
   # Core Program Defaults
+
+  programs.starship.enable = true;
+  programs.direnv = {
+    enable = true
+    nix-direnv.enable = true;
+  }
 
   programs.git = {
     enable = true;
