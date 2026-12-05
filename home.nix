@@ -114,7 +114,7 @@ in
   # Core variables for GUI apps and systemd (to be replaced) user services.
   systemd.user.sessionVariables = coreVariables // {
     PATH = "${lib.concatStringSep ":"
-    corePath}:${config.home.profileDirectory}/bin:$PATH";"
+    corePath}:${config.home.profileDirectory}/bin:$PATH";
   };
 
   # Shell Configs
