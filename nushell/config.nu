@@ -892,33 +892,3 @@ $env.config = {
         }
     ]
 }
-
-# zellij
-def start_zellij [] {
-  if 'ZELLIJ' not-in ($env | columns) {
-    if 'ZELLIJ_AUTO_ATTACH' in ($env | columns) and $env.ZELLIJ_AUTO_ATTACH == 'true' {
-      zellij attach -c
-    } else {
-      zellij
-    }
-
-    if 'ZELLIJ_AUTO_EXIT' in ($env | columns) and $env.ZELLIJ_AUTO_EXIT == 'true' {
-      exit
-    }
-  }
-}
-
-start_zellij
-
-use ~/.cache/starship/init.nu
-#alias cat = bat
-alias du = dust
-alias find = fd
-alias grep = rg
-alias ping = gping
-alias strings = stringsext
-alias sudo = sudo-rs
-alias unzip = ripunzip -v unzip-file 
-alias notes = flatpak run md.obsidian.Obsidian
-alias docs = cd /mnt/c/Users/Hunte/Documents/
-alias github = cd /mnt/c/Users/Hunte/Documents/GitHub

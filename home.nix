@@ -21,15 +21,21 @@ let
       SUDO_EDITOR = editor;
 
       RUST_TOOL_BIN_DIR = "${home}/.local/bin";
+      CARGO_DIR = "${home}/.cargo/bin";
       UV_TOOL_BIN_DIR = "${home}/.local/bin";
       UV_TOOL_DIR = "${home}/.local/share/uv/tools";
       UV_PYTHON_INSTALL_DIR = "${home}/.local/share/uv/python";
   };
 
-  corePath = [
+  localTools = [
     "${home}/.local/bin"
-    "${home}/.cargo/bin"
   ];
+
+  # Software Development Toolchains
+  softwareDevToolchain = {
+    BUN_TOOL_DIR = "${home}/.bun";
+    BUN_HOME = "${home}./bun/bin";
+  };
 
   # As GPG_TTY differs per terminal, it cannot be a once-per-session file.
   posixGpgTty = ''
@@ -76,11 +82,17 @@ in
 
   # Shared Environment
 
-  home.sessionVariables = coreVariables;
-  home.sessionPath = corePath;
+  home.sessionVariables = coreVariables // softwareDevToolchain;
+  home.sessionPath = localTools;
 
   home.shellAliases = {
     tmux = "zellij";
+    du = "dust";
+    find = "fd";
+    grep = "rg";
+    ping = "gping";
+    strings = "stringsext";
+    unzip = "ripunzip -v unzip-file";
   };
 
   home.sessionVariablesExtra = ''
@@ -114,7 +126,7 @@ in
   # Core variables for GUI apps and systemd (to be replaced) user services.
   systemd.user.sessionVariables = coreVariables // {
     PATH = "${lib.concatStringsSep ":"
-    corePath}:${config.home.profileDirectory}/bin:$PATH";
+    localTools}:${config.home.profileDirectory}/bin:$PATH";
   };
 
   # Shell Configs
@@ -152,8 +164,8 @@ in
   };
 
   # Core Program Defaults
-
   programs.starship.enable = true;
+  
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
